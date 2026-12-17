@@ -170,9 +170,19 @@
     return tracks[id];
   }
 
+  let musicMuted = false;
+  let sfxMuted = false;
+
   window.GameAudio = {
+    setMusicMuted(muted) {
+      musicMuted = muted;
+      Object.values(tracks).forEach((t) => t.mute(muted));
+    },
+    setSfxMuted(muted) {
+      sfxMuted = muted;
+    },
     play(name) {
-      if (sounds[name]) sounds[name].play();
+      if (!sfxMuted && sounds[name]) sounds[name].play();
     },
     playMusic(trackId = 'track_1') {
       if (currentTrackId && tracks[currentTrackId]) {
@@ -180,7 +190,10 @@
       }
       currentTrackId = trackId;
       const howl = ensureTrack(trackId);
-      if (howl) howl.play();
+      if (howl) {
+        howl.mute(musicMuted);
+        howl.play();
+      }
     },
     unlockAndQueueTrack(trackId) {
       if (!unlockedPlaylist.includes(trackId)) {
