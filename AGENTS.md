@@ -26,18 +26,18 @@ Tüm karakterler 2 can ile başlar:
 - Bosslar sağa, aşağıya ve sola doğru yüksek sıklıkta ateş eder, her atışta mor yelpaze de çıkar; boss bumerangları harita kenarına gidip döner; boss ölünce mermiler silinmez; boss sonrası 2.5 saniyelik hızlı düşman dalgası olur.
 
 ## 4. GUTS & DRAGONSLAYER ETKİNLİĞİ
-- Her dakikadan 20 saniye önce (ilk dakika için %50, sonrası için %25 ihtimalle) Guts ekranın sağında büyük ve animasyonlu şekilde belirir.
+- Her dakikadan 20 saniye önce (ilk dakika için %50, sonrası için %25 ihtimalle) Guts ekranın ortasında büyük ve animasyonlu şekilde belirir.
 - Ardından ekranın ortasında çizgilerle "Guts" ismi yazar ve 4 kutulu gizli Ok Yönü kombinasyonu minigame'i açılır.
 - Doğru kombinasyon bulunursa Dragonslayer kılıcı (dragonslayer_fall.png) haritada rastgele bir yere düşer; yere saplandığında görseli dragonslayer_ground.png olarak değişir ve ekrana vibration (sallanma) efekti gelir.
 - Kılıç düştüğü yerde geniş bir kırmızı alan açar; bu alana değen tüm mermiler yok olur. Kılıç boss geldikten 1 saniye sonra kaybolur.
-- Oyundaki her minigame'in sonunda oyuncuya 1 saniyelik hasar koruması verilir.
+- Oyundaki her minigame'in sonunda oyuncuya 2 saniyelik hasar koruması verilir.
 
 ## 5. GRIFFITH ETKİNLİĞİ
 - Oyun başlangıcının 10. saniyesinde %25 ihtimalle (5'li ok yönü kombinasyonu) veya her boss öldükten 10 saniye sonra %5 ihtimalle (4'lü ok yönü kombinasyonu) Griffith (griffith_human.png) ve "Griffith" yazısı belirir.
 - Kombinasyon süresi 4,5 saniyedir.
 - Oyuncu kombinasyonu tamamlarsa Griffith kaybolur ve oyun devam eder.
 - Oyuncu kombinasyonu yapamazsa önce ekranın ortasında dev boyutta griffith_necklace.png, ardından griffith_transform.png belirir.
-- Dönüşen Griffith haritanın üst kısmında küçülmeden kalır; oyuncu ölene kadar tüm mermilerin hızı 2x ve tüm düşmanların atış sıklığı 2x artar.
+- Dönüşen Griffith haritanın üst kısmında küçülmeden kalır; boss gelene kadar tüm mermilerin hızı 2x ve tüm düşmanların atış sıklığı 2x artar.
 
 ## 6. ORTAM OLAYLARI, SKİNLER VE GOTİK MÜZİK
 - Her 20 saniyede %30 ihtimalle ya mermileri silen ve ekranı sallayan pembe-kırmızı kayan yıldız ya da mermileri silen hamamböceği geçer.
@@ -48,3 +48,4 @@ Tüm karakterler 2 can ile başlar:
 - Oyun açılışında Berserk için ağır spoiler uyarısı gösterilir.
 - Guts ve Griffith etkinlikleri ayarlardan kapatılabilir.
 - Harita seçimi yoktur.
+- Müzik (8) ve efektler (9) ayrı ayrı kapatılabilir.

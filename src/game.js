@@ -530,7 +530,6 @@
 
   function spawnGutsEvent() {
     if (save.berserkEvents === false) return;
-    const onRight = Math.random() < 0.5;
     const dirs = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     const combo = [];
     for (let i = 0; i < 4; i++) {
@@ -538,10 +537,10 @@
     }
     gutsEvent = {
       phase: 'enter', // 'enter' -> 'name' (lines + "Guts") -> 'minigame'
-      x: onRight ? W + 260 : -260,
-      targetX: onRight ? W - 260 : 260,
+      x: W / 2,
+      targetX: W / 2,
       y: H / 2,
-      facingLeft: onRight, // right side looks left, left side looks right
+      facingLeft: false,
       introTimer: 1.4,
       lineProgress: 0,
       combo,
@@ -596,6 +595,8 @@
   }
 
   function spawnBoss(minute) {
+    // The boss's arrival removes the transformed Griffith and his effects
+    griffithTransformActive = false;
     window.GameAudio.play('boss');
     screenShake = 2.5;
     enemies = []; // No normal enemies while boss is active
@@ -712,12 +713,12 @@
       if (gutsEvent.phase === 'name') {
         const lw = Math.round((W / 2) * gutsEvent.lineProgress);
         ctx.fillStyle = '#ff3b5c';
-        ctx.fillRect(0, H / 2 - 64, lw, 10);
-        ctx.fillRect(W - lw, H / 2 + 54, lw, 10);
+        ctx.fillRect(0, H / 2 + 186, lw, 10);
+        ctx.fillRect(W - lw, H / 2 + 304, lw, 10);
         ctx.fillStyle = '#ffffff';
         ctx.font = '36px "Press Start 2P"';
         ctx.textAlign = 'center';
-        ctx.fillText('Guts', W / 2, H / 2 + 14);
+        ctx.fillText('Guts', W / 2, H / 2 + 264);
       }
     }
 
@@ -906,6 +907,7 @@
         griffithEvent.timer -= dt;
         if (griffithEvent.timer <= 0) {
           griffithEvent.phase = 'transform';
+          startImpactFrame(W / 2, H / 2);
           griffithEvent.timer = 1.6;
           window.GameAudio.play('boss');
           screenShake = 1.2;
@@ -916,7 +918,7 @@
         if (griffithEvent.timer <= 0) {
           griffithEvent = null;
           griffithTransformActive = true;
-          player.invulnTimer = Math.max(player.invulnTimer, 1.0);
+          player.invulnTimer = Math.max(player.invulnTimer, 2.0);
           showToast('GRIFFITH DÖNÜŞTÜ! (2X HIZ & ATIŞ)');
         }
         return;
@@ -957,6 +959,7 @@
         if (gutsEvent.timeLeft <= 0) {
           gutsMinigameModal.classList.add('hidden');
           gutsEvent = null;
+          player.invulnTimer = Math.max(player.invulnTimer, 2.0);
         }
         return;
       }
@@ -969,6 +972,7 @@
         if (gutsZone.y >= gutsZone.targetY) {
           gutsZone.y = gutsZone.targetY;
           gutsZone.state = 'grounded';
+          startImpactFrame(gutsZone.x, gutsZone.y);
           screenShake = 1.1; // Vibration effect on impact
           window.GameAudio.play('boss');
           spawnParticles(gutsZone.x, gutsZone.y + 40, '#ff3b5c', 28);
@@ -1408,6 +1412,65 @@
     });
   }
 
+  // Pixel-art red zone with ripples moving outward; outer edge matches the hit radius
+  function drawGutsZone(zone, t) {
+    const cell = 6;
+    const half = Math.ceil(zone.radius / cell) * cell;
+    for (let dy = -half; dy < half; dy += cell) {
+      for (let dx = -half; dx < half; dx += cell) {
+        const d = Math.hypot(dx + cell / 2, dy + cell / 2);
+        if (d > zone.radius) continue;
+        const wave = Math.sin(d * 0.09 - t * 7);
+        let color = 'rgba(255, 59, 92, 0.14)';
+        if (d > zone.radius - cell * 1.5) color = wave > 0 ? '#ff8a9e' : '#ff3b5c';
+        else if (wave > 0.85) color = 'rgba(255, 59, 92, 0.55)';
+        else if (wave > 0.5) color = 'rgba(255, 59, 92, 0.30)';
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(zone.x + dx), Math.round(zone.y + dy), cell, cell);
+      }
+    }
+  }
+
+  // Impact frame: a short white, then red flash with black speed lines
+  let impact = null;
+  function startImpactFrame(x, y) {
+    impact = { x, y, start: performance.now() };
+  }
+
+  function drawImpactFrame() {
+    if (!impact) return;
+    const age = performance.now() - impact.start;
+    if (age > 220) {
+      impact = null;
+      return;
+    }
+    ctx.save();
+    // Invert the scene first, then tint it
+    ctx.globalCompositeOperation = 'difference';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    if (age > 110) {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = '#ff3b5c';
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000000';
+    for (let i = 0; i < 36; i++) {
+      const angle = (i / 36) * Math.PI * 2;
+      for (let d = 340 + (i % 4) * 60; d < 1300; d += 12) {
+        const size = Math.round((d - 300) / 60) * 3 + 3;
+        ctx.fillRect(
+          Math.round(impact.x + Math.cos(angle) * d - size / 2),
+          Math.round(impact.y + Math.sin(angle) * d - size / 2),
+          size,
+          size
+        );
+      }
+    }
+    ctx.restore();
+  }
+
   function draw() {
     ctx.save();
     if (screenShake > 0) {
@@ -1470,15 +1533,7 @@
     // Dragonslayer falling / grounded red zone
     if (gutsZone) {
       if (gutsZone.state === 'grounded') {
-        ctx.strokeStyle = '#ff3b5c';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(gutsZone.x, gutsZone.y, gutsZone.radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 59, 92, 0.20)';
-        ctx.beginPath();
-        ctx.arc(gutsZone.x, gutsZone.y, gutsZone.radius, 0, Math.PI * 2);
-        ctx.fill();
+        drawGutsZone(gutsZone, runTime);
         if (swordGroundCanvas) {
           ctx.drawImage(swordGroundCanvas, gutsZone.x - 95, gutsZone.y - 125, 190, 190);
         }
@@ -1501,12 +1556,12 @@
       if (gutsEvent.phase === 'name') {
         const lw = Math.round((W / 2) * gutsEvent.lineProgress);
         ctx.fillStyle = '#ff3b5c';
-        ctx.fillRect(0, H / 2 - 64, lw, 10);
-        ctx.fillRect(W - lw, H / 2 + 54, lw, 10);
+        ctx.fillRect(0, H / 2 + 186, lw, 10);
+        ctx.fillRect(W - lw, H / 2 + 304, lw, 10);
         ctx.fillStyle = '#ffffff';
         ctx.font = '36px "Press Start 2P"';
         ctx.textAlign = 'center';
-        ctx.fillText('Guts', W / 2, H / 2 + 14);
+        ctx.fillText('Guts', W / 2, H / 2 + 264);
       }
     }
 
@@ -1546,6 +1601,7 @@
     }
 
     ctx.restore();
+    drawImpactFrame();
   }
 
   function loop(ts) {
@@ -1595,7 +1651,7 @@
             window.GameAudio.play('buff');
             gutsMinigameModal.classList.add('hidden');
             griffithEvent = null;
-            player.invulnTimer = Math.max(player.invulnTimer, 1.0);
+            player.invulnTimer = Math.max(player.invulnTimer, 2.0);
             showToast('GRIFFITH DURDURULDU!');
           }
         } else {
@@ -1619,7 +1675,7 @@
           if (gutsEvent.index >= gutsEvent.combo.length) {
             window.GameAudio.play('buff');
             gutsMinigameModal.classList.add('hidden');
-            player.invulnTimer = Math.max(player.invulnTimer, 1.0);
+            player.invulnTimer = Math.max(player.invulnTimer, 2.0);
             gutsZone = {
               state: 'falling',
               x: 220 + Math.random() * (W - 440),
@@ -1652,7 +1708,7 @@
             window.GameAudio.play('buff');
             minigame = null;
             minigameModal.classList.add('hidden');
-            player.invulnTimer = Math.max(player.invulnTimer, 1.0);
+            player.invulnTimer = Math.max(player.invulnTimer, 2.0);
             showToast(`MÜHÜR KIRILDI! ${boss.surviveTimer} SN HAYATTA KAL!`);
           }
         } else {
@@ -1750,6 +1806,31 @@
     renderBerserkBtn();
   });
   renderBerserkBtn();
+
+  // Music & effect mute: settings buttons, or keys 8 and 9 at any time
+  const musicBtn = document.getElementById('btn-toggle-music');
+  const sfxBtn = document.getElementById('btn-toggle-sfx');
+  function applySound() {
+    window.GameAudio.setMusicMuted(!!save.musicMuted);
+    window.GameAudio.setSfxMuted(!!save.sfxMuted);
+    musicBtn.textContent = `MÜZİK [8]: ${save.musicMuted ? 'KAPALI' : 'AÇIK'}`;
+    sfxBtn.textContent = `EFEKTLER [9]: ${save.sfxMuted ? 'KAPALI' : 'AÇIK'}`;
+  }
+  function toggleSound(key) {
+    save[key] = !save[key];
+    window.GameStorage.save(save);
+    applySound();
+    const label = key === 'musicMuted' ? 'MÜZİK' : 'EFEKTLER';
+    showToast(`${label}: ${save[key] ? 'KAPALI' : 'AÇIK'}`);
+  }
+  musicBtn.addEventListener('click', () => toggleSound('musicMuted'));
+  sfxBtn.addEventListener('click', () => toggleSound('sfxMuted'));
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'Digit8' || e.code === 'Numpad8') toggleSound('musicMuted');
+    if (e.code === 'Digit9' || e.code === 'Numpad9') toggleSound('sfxMuted');
+  });
+  applySound();
 
   // Init
   renderMenu();
