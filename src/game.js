@@ -133,6 +133,11 @@
   let gutsSpriteCanvas = null;
   let swordFallCanvas = null;
   let swordGroundCanvas = null;
+  let dortkolStandCanvas = null;
+  let dortkolFallCanvas = null;
+  let cyclopsStandCanvas = null;
+  let cyclopsSitCanvas = null;
+  let cyclopsLaserCanvas = null;
 
   const gutsImg = new Image();
   gutsImg.onload = () => { gutsSpriteCanvas = makeChromaCanvas(gutsImg, 'white'); };
@@ -145,6 +150,26 @@
   const swordGroundImg = new Image();
   swordGroundImg.onload = () => { swordGroundCanvas = makeChromaCanvas(swordGroundImg, 'white'); };
   swordGroundImg.src = 'assets/dragonslayer_ground.png';
+
+  const dortkolStandImg = new Image();
+  dortkolStandImg.onload = () => { dortkolStandCanvas = makeChromaCanvas(dortkolStandImg, 'white'); };
+  dortkolStandImg.src = 'assets/dortkol_stand.png';
+
+  const dortkolFallImg = new Image();
+  dortkolFallImg.onload = () => { dortkolFallCanvas = makeChromaCanvas(dortkolFallImg, 'white'); };
+  dortkolFallImg.src = 'assets/dortkol_fall.png';
+
+  const cyclopsStandImg = new Image();
+  cyclopsStandImg.onload = () => { cyclopsStandCanvas = makeChromaCanvas(cyclopsStandImg, 'white'); };
+  cyclopsStandImg.src = 'assets/cyclops_stand.png';
+
+  const cyclopsSitImg = new Image();
+  cyclopsSitImg.onload = () => { cyclopsSitCanvas = makeChromaCanvas(cyclopsSitImg, 'white'); };
+  cyclopsSitImg.src = 'assets/cyclops_sit.png';
+
+  const cyclopsLaserImg = new Image();
+  cyclopsLaserImg.onload = () => { cyclopsLaserCanvas = makeChromaCanvas(cyclopsLaserImg, 'white'); };
+  cyclopsLaserImg.src = 'assets/lazer_cyclops.png';
 
   let griffithHumanCanvas = null;
   let griffithNecklaceCanvas = null;
@@ -529,14 +554,23 @@
   }
 
   function spawnGutsEvent() {
-    if (save.berserkEvents === false) return;
     const dirs = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     const combo = [];
     for (let i = 0; i < 4; i++) {
       combo.push(dirs[Math.floor(Math.random() * dirs.length)]);
     }
+    const characters = [
+      { id: 'dortkol', name: 'Dört Kol' },
+      { id: 'cyclops', name: 'Cyclops' },
+    ];
+    if (save.berserkEvents !== false) {
+      characters.push({ id: 'guts', name: 'Guts' });
+    }
+    const character = characters[Math.floor(Math.random() * characters.length)];
     gutsEvent = {
       phase: 'enter', // 'enter' -> 'name' (lines + "Guts") -> 'minigame'
+      character: character.id,
+      name: character.name,
       x: W / 2,
       targetX: W / 2,
       y: H / 2,
@@ -591,7 +625,8 @@
   }
 
   function renderGutsMinigameUI() {
-    renderComboMinigameUI(gutsEvent, 'GUTS KOMBİNASYONU!');
+    if (!gutsEvent) return;
+    renderComboMinigameUI(gutsEvent, `${gutsEvent.name.toUpperCase()} KOMBİNASYONU!`);
   }
 
   function spawnBoss(minute) {
@@ -682,45 +717,28 @@
     // Dragonslayer falling / grounded red zone
     if (gutsZone) {
       if (gutsZone.state === 'grounded') {
-        ctx.strokeStyle = '#ff3b5c';
+        const isDortkol = gutsZone.character === 'dortkol';
+        ctx.strokeStyle = isDortkol ? '#5a2d1e' : '#ff3b5c';
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.arc(gutsZone.x, gutsZone.y, gutsZone.radius, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 59, 92, 0.20)';
+        ctx.fillStyle = isDortkol ? 'rgba(90, 45, 30, 0.38)' : 'rgba(255, 59, 92, 0.20)';
         ctx.beginPath();
         ctx.arc(gutsZone.x, gutsZone.y, gutsZone.radius, 0, Math.PI * 2);
         ctx.fill();
-        if (swordGroundCanvas) {
+        if (!isDortkol && swordGroundCanvas) {
           ctx.drawImage(swordGroundCanvas, gutsZone.x - 95, gutsZone.y - 125, 190, 190);
         }
+      } else if (gutsZone.character === 'dortkol' && dortkolFallCanvas) {
+        ctx.drawImage(dortkolFallCanvas, gutsZone.x - 115, gutsZone.y - 145, 230, 230);
       } else if (swordFallCanvas) {
         ctx.drawImage(swordFallCanvas, gutsZone.x - 95, gutsZone.y - 125, 190, 190);
       }
     }
 
-    // Guts character (big & animated, flipped toward map center) + center "Guts" lines
-    if (gutsEvent) {
-      const bob = Math.sin(runTime * 6) * 8;
-      ctx.save();
-      ctx.translate(gutsEvent.x, gutsEvent.y + bob);
-      if (gutsEvent.facingLeft) ctx.scale(-1, 1); // right side looks left, left side looks right
-      if (gutsSpriteCanvas) {
-        ctx.drawImage(gutsSpriteCanvas, -220, -180, 440, 360);
-      }
-      ctx.restore();
-
-      if (gutsEvent.phase === 'name') {
-        const lw = Math.round((W / 2) * gutsEvent.lineProgress);
-        ctx.fillStyle = '#ff3b5c';
-        ctx.fillRect(0, H / 2 + 186, lw, 10);
-        ctx.fillRect(W - lw, H / 2 + 304, lw, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '36px "Press Start 2P"';
-        ctx.textAlign = 'center';
-        ctx.fillText('Guts', W / 2, H / 2 + 264);
-      }
-    }
+    // Random character encounter (Guts / Dört Kol / Cyclops)
+    drawEncounterCharacter(ctx, gutsEvent, runTime);
 
     // Griffith transformed permanently at top of map
     if (griffithTransformActive && griffithTransformCanvas) {
@@ -864,7 +882,7 @@
     updateDifficulty(dt);
 
     // Trigger Griffith at 10s (25% chance, 5-key combo) or 10s after boss dies (5% chance, 4-key combo)
-    if (!griffithTransformActive && !griffithEvent && !gutsEvent && !boss) {
+    if (save.berserkEvents !== false && !griffithTransformActive && !griffithEvent && !gutsEvent && !boss) {
       if (!griffithInitChecked && runTime >= 10) {
         griffithInitChecked = true;
         if (Math.random() < 0.25) {
@@ -925,9 +943,9 @@
       }
     }
 
-    // Trigger Guts event 15s before each minute (50% before 1st min, 25% after 1st min)
+    // Trigger character event 20s before each minute (100% before 1st minute, 50% afterward)
     if (!gutsEvent && !boss && runTime >= nextGutsCheckTime) {
-      const chance = nextGutsCheckTime < 60 ? 0.50 : 0.25;
+      const chance = nextGutsCheckTime < 60 ? 1.0 : 0.5;
       nextGutsCheckTime += 60;
       if (Math.random() < chance) {
         spawnGutsEvent();
@@ -962,6 +980,38 @@
           player.invulnTimer = Math.max(player.invulnTimer, 2.0);
         }
         return;
+      } else if (gutsEvent.phase === 'cyclops_transition') {
+        gutsEvent.transitionTimer -= dt;
+        if (gutsEvent.transitionTimer <= 0) {
+          gutsEvent.phase = 'cyclops_sit';
+          gutsEvent.sitTimer = 1.0;
+        }
+      } else if (gutsEvent.phase === 'cyclops_sit') {
+        gutsEvent.sitTimer -= dt;
+        if (gutsEvent.sitTimer <= 0) {
+          gutsEvent.phase = 'cyclops_laser';
+          gutsEvent.laserTimer = 2.2;
+          startImpactFrame(W * 0.55, gutsEvent.sitY - 40);
+          screenShake = 1.2;
+          window.GameAudio.play('boss');
+        }
+      } else if (gutsEvent.phase === 'cyclops_laser') {
+        const laserY = gutsEvent.sitY - 40;
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          if (bullets[i].x >= 285 && Math.abs(bullets[i].y - laserY) < 186) {
+            bullets.splice(i, 1);
+          }
+        }
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          if (enemies[i].x >= 285 && Math.abs(enemies[i].y - laserY) < 186) {
+            enemies.splice(i, 1);
+          }
+        }
+        gutsEvent.laserTimer -= dt;
+        if (gutsEvent.laserTimer <= 0) {
+          gutsEvent = null;
+          player.invulnTimer = Math.max(player.invulnTimer, 2.0);
+        }
       }
     }
 
@@ -971,13 +1021,24 @@
         gutsZone.y += 1400 * dt;
         if (gutsZone.y >= gutsZone.targetY) {
           gutsZone.y = gutsZone.targetY;
-          gutsZone.state = 'grounded';
           startImpactFrame(gutsZone.x, gutsZone.y);
           screenShake = 1.1; // Vibration effect on impact
           window.GameAudio.play('boss');
           spawnParticles(gutsZone.x, gutsZone.y + 40, '#ff3b5c', 28);
+          if (gutsZone.character === 'dortkol') {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+              if (Math.hypot(bullets[i].x - gutsZone.x, bullets[i].y - gutsZone.y) <= gutsZone.radius) bullets.splice(i, 1);
+            }
+            for (let i = enemies.length - 1; i >= 0; i--) {
+              if (Math.hypot(enemies[i].x - gutsZone.x, enemies[i].y - gutsZone.y) <= gutsZone.radius) enemies.splice(i, 1);
+            }
+            gutsZone = null;
+          } else {
+            gutsZone.state = 'grounded';
+          }
         }
-      } else if (boss) {
+      }
+      if (gutsZone && gutsZone.state === 'grounded' && boss) {
         // Sword disappears 1 second after boss arrives
         gutsZone.bossDespawnTimer -= dt;
         if (gutsZone.bossDespawnTimer <= 0) {
@@ -1431,6 +1492,42 @@
     }
   }
 
+  function drawEncounterCharacter(ctx, ev, t) {
+    if (!ev) return;
+    const bob = Math.sin(t * 6) * 8;
+    if (ev.phase === 'cyclops_transition' || ev.phase === 'cyclops_sit' || ev.phase === 'cyclops_laser') {
+      ev.sitY = ev.sitY ?? H * (0.35 + Math.random() * 0.35);
+      if (cyclopsSitCanvas) ctx.drawImage(cyclopsSitCanvas, 35, ev.sitY - 150, 300, 300);
+      if (ev.phase === 'cyclops_laser' && cyclopsLaserCanvas) {
+        ctx.drawImage(cyclopsLaserCanvas, 285, ev.sitY - 205, W - 285, 330);
+      }
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(ev.x, ev.y + bob);
+    if (ev.facingLeft) ctx.scale(-1, 1);
+    if (ev.character === 'dortkol' && dortkolStandCanvas) {
+      ctx.drawImage(dortkolStandCanvas, -220, -180, 440, 360);
+    } else if (ev.character === 'cyclops' && cyclopsStandCanvas) {
+      ctx.drawImage(cyclopsStandCanvas, -220, -180, 440, 360);
+    } else if (gutsSpriteCanvas) {
+      ctx.drawImage(gutsSpriteCanvas, -220, -180, 440, 360);
+    }
+    ctx.restore();
+
+    if (ev.phase === 'name') {
+      const lw = Math.round((W / 2) * ev.lineProgress);
+      ctx.fillStyle = '#ff3b5c';
+      ctx.fillRect(0, H / 2 + 186, lw, 10);
+      ctx.fillRect(W - lw, H / 2 + 304, lw, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '36px "Press Start 2P"';
+      ctx.textAlign = 'center';
+      ctx.fillText(ev.name, W / 2, H / 2 + 264);
+    }
+  }
+
   // Impact frame: a short white, then red flash with black speed lines
   let impact = null;
   function startImpactFrame(x, y) {
@@ -1533,37 +1630,29 @@
     // Dragonslayer falling / grounded red zone
     if (gutsZone) {
       if (gutsZone.state === 'grounded') {
-        drawGutsZone(gutsZone, runTime);
-        if (swordGroundCanvas) {
+        if (gutsZone.character === 'dortkol') {
+          ctx.fillStyle = 'rgba(90, 45, 30, 0.38)';
+          ctx.beginPath();
+          ctx.arc(gutsZone.x, gutsZone.y, gutsZone.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#5a2d1e';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+        } else {
+          drawGutsZone(gutsZone, runTime);
+        }
+        if (gutsZone.character !== 'dortkol' && swordGroundCanvas) {
           ctx.drawImage(swordGroundCanvas, gutsZone.x - 95, gutsZone.y - 125, 190, 190);
         }
+      } else if (gutsZone.character === 'dortkol' && dortkolFallCanvas) {
+        ctx.drawImage(dortkolFallCanvas, gutsZone.x - 115, gutsZone.y - 145, 230, 230);
       } else if (swordFallCanvas) {
         ctx.drawImage(swordFallCanvas, gutsZone.x - 95, gutsZone.y - 125, 190, 190);
       }
     }
 
-    // Guts character (big & animated, flipped toward map center) + center "Guts" lines
-    if (gutsEvent) {
-      const bob = Math.sin(runTime * 6) * 8;
-      ctx.save();
-      ctx.translate(gutsEvent.x, gutsEvent.y + bob);
-      if (gutsEvent.facingLeft) ctx.scale(-1, 1); // right side looks left, left side looks right
-      if (gutsSpriteCanvas) {
-        ctx.drawImage(gutsSpriteCanvas, -220, -180, 440, 360);
-      }
-      ctx.restore();
-
-      if (gutsEvent.phase === 'name') {
-        const lw = Math.round((W / 2) * gutsEvent.lineProgress);
-        ctx.fillStyle = '#ff3b5c';
-        ctx.fillRect(0, H / 2 + 186, lw, 10);
-        ctx.fillRect(W - lw, H / 2 + 304, lw, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '36px "Press Start 2P"';
-        ctx.textAlign = 'center';
-        ctx.fillText('Guts', W / 2, H / 2 + 264);
-      }
-    }
+    // Random character encounter (Guts / Dört Kol / Cyclops)
+    drawEncounterCharacter(ctx, gutsEvent, runTime);
 
     // Griffith transformed permanently at top of map
     if (griffithTransformActive && griffithTransformCanvas) {
@@ -1676,16 +1765,38 @@
             window.GameAudio.play('buff');
             gutsMinigameModal.classList.add('hidden');
             player.invulnTimer = Math.max(player.invulnTimer, 2.0);
-            gutsZone = {
-              state: 'falling',
-              x: 220 + Math.random() * (W - 440),
-              y: -150,
-              targetY: 240 + Math.random() * (H - 420),
-              radius: 210,
-              bossDespawnTimer: 1.0,
-            };
-            gutsEvent = null;
-            showToast('DRAGONSLAYER DÜŞÜYOR!');
+            if (gutsEvent.character === 'dortkol') {
+              gutsZone = {
+                state: 'falling',
+                character: 'dortkol',
+                x: 220 + Math.random() * (W - 440),
+                y: -150,
+                targetY: 240 + Math.random() * (H - 420),
+                radius: 460,
+                bossDespawnTimer: 1.0,
+              };
+              gutsEvent = null;
+              showToast('DÖRT KOL DÜŞÜYOR!');
+            } else if (gutsEvent.character === 'cyclops') {
+              gutsEvent.phase = 'cyclops_transition';
+              gutsEvent.transitionTimer = 1.0;
+              gutsEvent.sitY = H * (0.35 + Math.random() * 0.35);
+              startImpactFrame(W / 2, H / 2);
+              screenShake = 1.0;
+              showToast('CYCLOPS GELİŞTİRİLİYOR!');
+            } else {
+              gutsZone = {
+                state: 'falling',
+                character: 'guts',
+                x: 220 + Math.random() * (W - 440),
+                y: -150,
+                targetY: 240 + Math.random() * (H - 420),
+                radius: 210,
+                bossDespawnTimer: 1.0,
+              };
+              gutsEvent = null;
+              showToast('DRAGONSLAYER DÜŞÜYOR!');
+            }
           }
         } else {
           window.GameAudio.play('hit');
