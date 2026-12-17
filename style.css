@@ -200,6 +200,60 @@ body {
   flex-wrap: wrap;
 }
 
+.language-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: -8px 0 12px;
+}
+
+.language-btn {
+  background: #0f1220;
+  border: 2px solid #2b3252;
+  color: var(--text-main);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.language-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.event-character-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 2px solid #2b3252;
+  text-align: left;
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+}
+
+.event-character-settings h3,
+.event-character-settings p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.event-character-settings h3 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--accent);
+}
+
+.event-character-settings label {
+  cursor: pointer;
+}
+
+.event-character-settings input {
+  accent-color: var(--accent);
+}
+
 .skin-btn {
   background: #0f1220;
   border: 2px solid #2b3252;
@@ -280,8 +334,91 @@ body {
   margin-bottom: 8px;
 }
 
+.how-modal-panel {
+  max-width: 940px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.event-guide-title {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.event-guide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0 18px;
+  text-align: left;
+}
+
+.event-guide-item {
+  min-height: 92px;
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 12px;
+  background: #0f1220;
+  border: 2px solid #2b3252;
+  padding: 8px;
+}
+
+.event-guide-item img,
+.event-guide-icon {
+  width: 88px;
+  height: 76px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.event-guide-icon {
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  line-height: 1;
+}
+
+.shooting-star-icon {
+  color: #ff66b2;
+  text-shadow: 0 0 8px #ff3b5c, 10px 6px 0 rgba(255, 59, 92, 0.35);
+}
+
+.cockroach-icon {
+  font-size: 48px;
+  filter: sepia(0.45) saturate(1.5);
+}
+
+.event-guide-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: 'VT323', monospace;
+  color: var(--text-main);
+}
+
+.event-guide-text strong {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  line-height: 1.35;
+  color: var(--accent);
+}
+
+.event-guide-text span {
+  font-size: 18px;
+  line-height: 1.05;
+  color: var(--text-dim);
+}
+
 .danger-text {
   color: var(--danger);
+}
+
+@media (max-width: 700px) {
+  .event-guide {
+    grid-template-columns: 1fr;
+  }
 }
 
 .go-stat {

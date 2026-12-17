@@ -137,6 +137,13 @@
     star: createSound(880, 260, 0.65, 'sine', 0.32),
     roach: createSound(140, 190, 0.28, 'saw', 0.25),
   };
+  const vacuumSound = typeof Howl !== 'undefined'
+    ? new Howl({
+        src: [makeWavDataUri(72, 96, 0.8, 'saw', 0.22)],
+        loop: true,
+        volume: 0.45,
+      })
+    : null;
 
   // 5 non-looping 1-2 minute gothic chiptune tracks (harmonic minor & diminished scales)
   const TRACK_DEFS = [
@@ -173,6 +180,15 @@
   let musicMuted = false;
   let sfxMuted = false;
 
+  function startVacuumSound() {
+    if (!vacuumSound || sfxMuted) return;
+    if (!vacuumSound.playing()) vacuumSound.play();
+  }
+
+  function stopVacuumSound() {
+    if (vacuumSound) vacuumSound.stop();
+  }
+
   window.GameAudio = {
     setMusicMuted(muted) {
       musicMuted = muted;
@@ -180,9 +196,16 @@
     },
     setSfxMuted(muted) {
       sfxMuted = muted;
+      if (muted) stopVacuumSound();
     },
     play(name) {
       if (!sfxMuted && sounds[name]) sounds[name].play();
+    },
+    startVacuum() {
+      startVacuumSound();
+    },
+    stopVacuum() {
+      stopVacuumSound();
     },
     playMusic(trackId = 'track_1') {
       if (currentTrackId && tracks[currentTrackId]) {

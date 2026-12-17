@@ -37,16 +37,25 @@
       name: 'YUVARLAK',
       unlockText: 'Başlangıç karakteri',
       buffDesc: 'Buff: 4sn Görünmezlik | Sağ Tık: +1 Can',
+      enName: 'CIRCLE',
+      enUnlockText: 'Starting character',
+      enBuffDesc: 'Buff: 4s Invisibility | Right Click: +1 HP',
     },
     square: {
       name: 'KARE',
       unlockText: '5. dakikada (05:00) açılır',
       buffDesc: 'Buff: Kare Alan | Pasif: 10sn Cam Can',
+      enName: 'SQUARE',
+      enUnlockText: 'Unlocks at 5:00',
+      enBuffDesc: 'Buff: Square Area | Passive: 10s Glass HP',
     },
     triangle: {
       name: 'ÜÇGEN',
       unlockText: '3. dakikada (03:00) açılır',
       buffDesc: 'Buff: 4sn Yavaşlatma | Pasif: %10 Iska',
+      enName: 'TRIANGLE',
+      enUnlockText: 'Unlocks at 3:00',
+      enBuffDesc: 'Buff: 4s Slowdown | Passive: 10% Dodge',
     },
   };
 
@@ -55,6 +64,12 @@
     green_camo: 'YEŞİL CAMO',
     gray_camo: 'GRİ CAMO',
     legendary: 'LEGENDARY',
+    en: {
+      default: 'STANDARD',
+      green_camo: 'GREEN CAMO',
+      gray_camo: 'GRAY CAMO',
+      legendary: 'LEGENDARY',
+    },
   };
 
   let save = window.GameStorage.load();
@@ -100,6 +115,8 @@
   let gutsEvent = null;
   let nextGutsCheckTime = 40; // 20s before each minute (40s, 100s, 160s...)
   let gutsZone = null;
+  let robotVacuum = null;
+  let robotExplosion = null;
 
   let griffithEvent = null;
   let griffithInitChecked = false;
@@ -138,6 +155,11 @@
   let cyclopsStandCanvas = null;
   let cyclopsSitCanvas = null;
   let cyclopsLaserCanvas = null;
+  let robotVacuumCanvas = null;
+  let razeCanvas = null;
+  let ahriStandCanvas = null;
+  let ahriNoTopCanvas = null;
+  let ahriTopCanvas = null;
 
   const gutsImg = new Image();
   gutsImg.onload = () => { gutsSpriteCanvas = makeChromaCanvas(gutsImg, 'white'); };
@@ -170,6 +192,26 @@
   const cyclopsLaserImg = new Image();
   cyclopsLaserImg.onload = () => { cyclopsLaserCanvas = makeChromaCanvas(cyclopsLaserImg, 'white'); };
   cyclopsLaserImg.src = 'assets/lazer_cyclops.png';
+
+  const robotVacuumImg = new Image();
+  robotVacuumImg.onload = () => { robotVacuumCanvas = makeChromaCanvas(robotVacuumImg, 'white'); };
+  robotVacuumImg.src = 'assets/robotsupurge_new.png';
+
+  const razeImg = new Image();
+  razeImg.onload = () => { razeCanvas = makeChromaCanvas(razeImg, 'white'); };
+  razeImg.src = 'assets/raze.png';
+
+  const ahriStandImg = new Image();
+  ahriStandImg.onload = () => { ahriStandCanvas = makeChromaCanvas(ahriStandImg, 'white'); };
+  ahriStandImg.src = 'assets/ahri_stand.png';
+
+  const ahriNoTopImg = new Image();
+  ahriNoTopImg.onload = () => { ahriNoTopCanvas = makeChromaCanvas(ahriNoTopImg, 'white'); };
+  ahriNoTopImg.src = 'assets/ahri_no_top.png';
+
+  const ahriTopImg = new Image();
+  ahriTopImg.onload = () => { ahriTopCanvas = makeChromaCanvas(ahriTopImg, 'white'); };
+  ahriTopImg.src = 'assets/ahri_top.png';
 
   let griffithHumanCanvas = null;
   let griffithNecklaceCanvas = null;
@@ -209,7 +251,7 @@
 
   // Menu Rendering
   function renderMenu() {
-    bestTimeEl.textContent = `EN İYİ SÜRE: ${formatTime(save.bestTime)}`;
+    bestTimeEl.textContent = `${save.language === 'en' ? 'BEST TIME' : 'EN İYİ SÜRE'}: ${formatTime(save.bestTime)}`;
 
     charCardsEl.innerHTML = '';
     ['circle', 'square', 'triangle'].forEach((id) => {
@@ -225,13 +267,16 @@
       pctx.imageSmoothingEnabled = false;
       window.PixelArt.drawPlayer(pctx, 24, 24, id, save.selectedSkin[id], { time: 0 });
 
+      const metaName = save.language === 'en' ? meta.enName : meta.name;
+      const metaUnlock = save.language === 'en' ? meta.enUnlockText : meta.unlockText;
+      const metaDesc = save.language === 'en' ? meta.enBuffDesc : meta.buffDesc;
       const nameEl = document.createElement('div');
       nameEl.className = 'char-name';
-      nameEl.textContent = unlocked ? meta.name : `🔒 ${meta.name}`;
+      nameEl.textContent = unlocked ? metaName : `🔒 ${metaName}`;
 
       const descEl = document.createElement('div');
       descEl.className = 'char-desc';
-      descEl.textContent = unlocked ? meta.buffDesc : meta.unlockText;
+      descEl.textContent = unlocked ? metaDesc : metaUnlock;
 
       card.appendChild(preview);
       card.appendChild(nameEl);
@@ -254,7 +299,8 @@
       const unlocked = charSkins[skinId];
       const btn = document.createElement('button');
       btn.className = `skin-btn ${save.selectedSkin[save.selectedChar] === skinId ? 'selected' : ''} ${unlocked ? '' : 'locked'}`;
-      btn.textContent = unlocked ? SKIN_META[skinId] : `🔒 ${SKIN_META[skinId]}`;
+      const skinName = save.language === 'en' ? SKIN_META.en[skinId] : SKIN_META[skinId];
+      btn.textContent = unlocked ? skinName : `🔒 ${skinName}`;
       if (unlocked) {
         btn.addEventListener('click', () => {
           window.GameAudio.play('click');
@@ -269,6 +315,7 @@
 
   function startGame() {
     window.GameAudio.play('click');
+    window.GameAudio.stopVacuum();
     state = 'playing';
     runTime = 0;
     speedMultiplier = 1.0;
@@ -308,6 +355,8 @@
     gutsEvent = null;
     nextGutsCheckTime = 40;
     gutsZone = null;
+    robotVacuum = null;
+    robotExplosion = null;
     griffithEvent = null;
     griffithInitChecked = false;
     postBossGriffithTimer = -1;
@@ -341,10 +390,10 @@
 
     if (player.shape === 'circle') {
       player.buffActiveTimer = 4.0;
-      showToast('GÖRÜNMEZLİK AKTİF! (4 SN)');
+      showToast(save.language === 'en' ? 'INVISIBILITY ACTIVE! (4s)' : 'GÖRÜNMEZLİK AKTİF! (4 SN)');
     } else if (player.shape === 'triangle') {
       player.buffActiveTimer = 4.0;
-      showToast('ZAMAN YAVAŞLATMA AKTİF! (4 SN)');
+      showToast(save.language === 'en' ? 'TIME SLOW ACTIVE! (4s)' : 'ZAMAN YAVAŞLATMA AKTİF! (4 SN)');
     } else if (player.shape === 'square') {
       squareShield = {
         phase: 'expand', // 'expand' -> 'hold' -> 'retract'
@@ -352,7 +401,7 @@
         maxRadius: 110,
         timer: 0,
       };
-      showToast('KARE ALAN AKTİF!');
+      showToast(save.language === 'en' ? 'SQUARE AREA ACTIVE!' : 'KARE ALAN AKTİF!');
     }
   }
 
@@ -518,13 +567,13 @@
       save.unlockedChars.triangle = true;
       window.GameStorage.save(save);
       window.GameAudio.play('unlock');
-      showToast('YENİ KARAKTER AÇILDI: ÜÇGEN!');
+      showToast(save.language === 'en' ? 'NEW CHARACTER UNLOCKED: TRIANGLE!' : 'YENİ KARAKTER AÇILDI: ÜÇGEN!');
     }
     if (runTime >= 300 && !save.unlockedChars.square) {
       save.unlockedChars.square = true;
       window.GameStorage.save(save);
       window.GameAudio.play('unlock');
-      showToast('YENİ KARAKTER AÇILDI: KARE!');
+      showToast(save.language === 'en' ? 'NEW CHARACTER UNLOCKED: SQUARE!' : 'YENİ KARAKTER AÇILDI: KARE!');
     }
 
     // Bullet speed scaling:
@@ -559,13 +608,19 @@
     for (let i = 0; i < 4; i++) {
       combo.push(dirs[Math.floor(Math.random() * dirs.length)]);
     }
-    const characters = [
+    const characterMeta = [
       { id: 'dortkol', name: 'Dört Kol' },
       { id: 'cyclops', name: 'Cyclops' },
+      { id: 'raze', name: 'Raze' },
+      { id: 'ahri', name: 'Ahri' },
+      { id: 'guts', name: 'Guts' },
     ];
-    if (save.berserkEvents !== false) {
-      characters.push({ id: 'guts', name: 'Guts' });
-    }
+    const selectedCharacters = save.eventCharacters || characterMeta.map((c) => c.id);
+    const characters = characterMeta.filter((c) =>
+      selectedCharacters.includes(c.id) &&
+      (c.id !== 'guts' || save.berserkEvents !== false)
+    );
+    if (characters.length === 0) return;
     const character = characters[Math.floor(Math.random() * characters.length)];
     gutsEvent = {
       phase: 'enter', // 'enter' -> 'name' (lines + "Guts") -> 'minigame'
@@ -626,17 +681,20 @@
 
   function renderGutsMinigameUI() {
     if (!gutsEvent) return;
-    renderComboMinigameUI(gutsEvent, `${gutsEvent.name.toUpperCase()} KOMBİNASYONU!`);
+    renderComboMinigameUI(gutsEvent, save.language === 'en' ? `${gutsEvent.name.toUpperCase()} COMBO!` : `${gutsEvent.name.toUpperCase()} KOMBİNASYONU!`);
   }
 
   function spawnBoss(minute) {
     // The boss's arrival removes the transformed Griffith and his effects
     griffithTransformActive = false;
+    if (gutsEvent && gutsEvent.phase === 'ahri_active') gutsEvent = null;
+    robotVacuum = null;
+    window.GameAudio.stopVacuum();
     window.GameAudio.play('boss');
     screenShake = 2.5;
     enemies = []; // No normal enemies while boss is active
     const name = BOSS_NAMES[(minute - 1) % BOSS_NAMES.length];
-    bossNameEl.textContent = `${name} (DK ${minute})`;
+    bossNameEl.textContent = `${name} (${save.language === 'en' ? 'MIN' : 'DK'} ${minute})`;
     bossBanner.classList.remove('hidden');
 
     boss = {
@@ -677,7 +735,7 @@
       maxTime,
     };
 
-    mgTitleEl.textContent = `BOSS MÜHÜR KODU! (DK ${minute})`;
+    mgTitleEl.textContent = `${save.language === 'en' ? 'BOSS SEAL CODE!' : 'BOSS MÜHÜR KODU!'} (${save.language === 'en' ? 'MIN' : 'DK'} ${minute})`;
     renderMinigameUI();
     minigameModal.classList.remove('hidden');
   }
@@ -693,7 +751,7 @@
       box.textContent = ch;
       mgKeysEl.appendChild(box);
     });
-    mgErrorsEl.textContent = `HATALAR: ${minigame.errors} / ${minigame.maxErrors}`;
+    mgErrorsEl.textContent = `${save.language === 'en' ? 'ERRORS' : 'HATALAR'}: ${minigame.errors} / ${minigame.maxErrors}`;
   }
 
   function triggerShockwave() {
@@ -711,8 +769,81 @@
     bossBanner.classList.add('hidden');
   }
 
+  function updateRobotVacuum(dt) {
+    if (!robotVacuum || boss) return;
+
+    if (runTime >= nextBossMinute * 60 - 3) {
+      const x = robotVacuum.x;
+      const y = robotVacuum.y;
+      startImpactFrame(x, y);
+      screenShake = 1.8;
+      window.GameAudio.play('boss');
+      spawnParticles(x, y, '#ffb52e', 48);
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        if (Math.hypot(bullets[i].x - x, bullets[i].y - y) < 520) bullets.splice(i, 1);
+      }
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (Math.hypot(enemies[i].x - x, enemies[i].y - y) < 520) enemies.splice(i, 1);
+      }
+      robotExplosion = { x, y, radius: 20, life: 0.65 };
+      window.GameAudio.stopVacuum();
+      robotVacuum = null;
+      return;
+    }
+
+    let target = null;
+    let nearestDistance = Infinity;
+    for (const enemy of enemies) {
+      const distance = Math.hypot(enemy.x - robotVacuum.x, enemy.y - robotVacuum.y);
+      if (distance < 260 && distance < nearestDistance) {
+        nearestDistance = distance;
+        target = enemy;
+      }
+    }
+    for (const bullet of bullets) {
+      const distance = Math.hypot(bullet.x - robotVacuum.x, bullet.y - robotVacuum.y);
+      if (distance < 260 && distance < nearestDistance) {
+        nearestDistance = distance;
+        target = bullet;
+      }
+    }
+
+    if (target) {
+      const dx = target.x - robotVacuum.x;
+      const dy = target.y - robotVacuum.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 18) {
+        const step = Math.min(distance, 620 * dt);
+        robotVacuum.x += (dx / distance) * step;
+        robotVacuum.y += (dy / distance) * step;
+      } else {
+        const enemyIndex = enemies.indexOf(target);
+        if (enemyIndex >= 0) enemies.splice(enemyIndex, 1);
+        const bulletIndex = bullets.indexOf(target);
+        if (bulletIndex >= 0) bullets.splice(bulletIndex, 1);
+      }
+    } else {
+      const dx = player.x - robotVacuum.x;
+      const dy = player.y - robotVacuum.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 70) {
+        const step = Math.min(distance - 70, 420 * dt);
+        robotVacuum.x += (dx / distance) * step;
+        robotVacuum.y += (dy / distance) * step;
+      }
+    }
+
+    robotVacuum.x = Math.max(24, Math.min(W - 24, robotVacuum.x));
+    robotVacuum.y = Math.max(54, Math.min(H - 24, robotVacuum.y));
+  }
+
   function update(dt) {
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+    if (robotExplosion) {
+      robotExplosion.radius += 900 * dt;
+      robotExplosion.life -= dt;
+      if (robotExplosion.life <= 0) robotExplosion = null;
+    }
 
     // Dragonslayer falling / grounded red zone
     if (gutsZone) {
@@ -906,7 +1037,7 @@
         griffithEvent.timer -= dt;
         if (griffithEvent.timer <= 0) {
           griffithEvent.phase = 'minigame';
-          renderComboMinigameUI(griffithEvent, 'GRIFFITH KOMBİNASYONU!');
+          renderComboMinigameUI(griffithEvent, save.language === 'en' ? 'GRIFFITH COMBO!' : 'GRIFFITH KOMBİNASYONU!');
           gutsMinigameModal.classList.remove('hidden');
         }
         return;
@@ -937,7 +1068,7 @@
           griffithEvent = null;
           griffithTransformActive = true;
           player.invulnTimer = Math.max(player.invulnTimer, 2.0);
-          showToast('GRIFFITH DÖNÜŞTÜ! (2X HIZ & ATIŞ)');
+          showToast(save.language === 'en' ? 'GRIFFITH TRANSFORMED! (2X SPEED & FIRE)' : 'GRIFFITH DÖNÜŞTÜ! (2X HIZ & ATIŞ)');
         }
         return;
       }
@@ -1012,6 +1143,38 @@
           gutsEvent = null;
           player.invulnTimer = Math.max(player.invulnTimer, 2.0);
         }
+      } else if (gutsEvent.phase === 'ahri_active') {
+        if (gutsEvent.orbPhase === 'launch') {
+          const dx = player.x - gutsEvent.ahriX;
+          const dy = player.y - gutsEvent.ahriY;
+          const dirLength = Math.max(1, Math.hypot(dx, dy));
+          gutsEvent.dirX = dx / dirLength;
+          gutsEvent.dirY = dy / dirLength;
+          const forwardX = Math.abs(gutsEvent.dirX) < 0.0001 ? Infinity
+            : gutsEvent.dirX > 0 ? (W - 50 - gutsEvent.ahriX) / gutsEvent.dirX
+              : (54 - gutsEvent.ahriX) / gutsEvent.dirX;
+          const forwardY = gutsEvent.dirY > 0 ? (H - 50 - gutsEvent.ahriY) / gutsEvent.dirY : gutsEvent.dirY < 0 ? (54 - gutsEvent.ahriY) / gutsEvent.dirY : Infinity;
+          gutsEvent.orbOutDistance = Math.max(120, Math.min(forwardX, forwardY));
+          gutsEvent.orbDist = 0;
+          gutsEvent.orbPhase = 'out';
+        }
+        const orbSpeed = 950;
+        if (gutsEvent.orbPhase === 'out') {
+          gutsEvent.orbDist = Math.min(gutsEvent.orbOutDistance, gutsEvent.orbDist + orbSpeed * dt);
+          if (gutsEvent.orbDist >= gutsEvent.orbOutDistance) gutsEvent.orbPhase = 'back';
+        } else {
+          gutsEvent.orbDist = Math.max(0, gutsEvent.orbDist - orbSpeed * dt);
+          if (gutsEvent.orbDist <= 0) {
+            gutsEvent.orbPhase = 'launch';
+          }
+        }
+        gutsEvent.orbX = gutsEvent.ahriX + gutsEvent.dirX * gutsEvent.orbDist;
+        gutsEvent.orbY = gutsEvent.ahriY + gutsEvent.dirY * gutsEvent.orbDist;
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          if (Math.hypot(bullets[i].x - gutsEvent.orbX, bullets[i].y - gutsEvent.orbY) < 78) {
+            bullets.splice(i, 1);
+          }
+        }
       }
     }
 
@@ -1046,6 +1209,8 @@
         }
       }
     }
+
+    updateRobotVacuum(dt);
 
     // Trigger Boss every minute
     if (!boss && runTime >= nextBossMinute * 60) {
@@ -1089,7 +1254,7 @@
         player.glassHp = 1;
         player.glassTimer = 10;
         window.GameAudio.play('pickup');
-        showToast('CAM CAN YENİLENDİ!');
+        showToast(save.language === 'en' ? 'GLASS HP RESTORED!' : 'CAM CAN YENİLENDİ!');
       }
     }
 
@@ -1158,7 +1323,7 @@
           spawnParticles(boss.x - 60, boss.y, '#d4af37', 24);
           spawnParticles(boss.x + 60, boss.y, '#d4af37', 24);
           spawnParticles(boss.x, boss.y + 40, '#9b4dff', 20);
-          showToast('BOSS PARÇALANDI!');
+          showToast(save.language === 'en' ? 'BOSS DEFEATED!' : 'BOSS PARÇALANDI!');
         }
       } else if (boss.phase === 'leaving') {
         boss.y -= 260 * dt;
@@ -1270,17 +1435,17 @@
         if (p.kind === 'buff') {
           player.hasBuff = true;
           window.GameAudio.play('pickup');
-          showToast('BUFF ALINDI! [1] VEYA [SOL TIK]');
+          showToast(save.language === 'en' ? 'BUFF PICKED UP! [1] OR [LEFT CLICK]' : 'BUFF ALINDI! [1] VEYA [SOL TIK]');
         } else if (p.kind === 'skin') {
           save.unlockedSkins[player.shape][p.skinId] = true;
           window.GameStorage.save(save);
           window.GameAudio.play('skin');
-          showToast(`SKİN AÇILDI: ${SKIN_META[p.skinId]}!`);
+          showToast(save.language === 'en' ? `SKIN UNLOCKED: ${SKIN_META.en[p.skinId]}!` : `SKİN AÇILDI: ${SKIN_META[p.skinId]}!`);
         } else if (p.kind === 'music') {
           window.GameAudio.play('pickup');
           window.GameAudio.unlockAndQueueTrack(p.trackId);
           window.GameAudio.playMusic(p.trackId);
-          showToast(`MÜZİK AÇILDI: ${window.GameAudio.getTrackName(p.trackId)}`);
+          showToast(`${save.language === 'en' ? 'MUSIC UNLOCKED' : 'MÜZİK AÇILDI'}: ${window.GameAudio.getTrackName(p.trackId)}`);
         }
         spawnParticles(p.x, p.y, '#eaff00', 10);
         pickups.splice(i, 1);
@@ -1356,7 +1521,7 @@
           // Triangle passive: 10% chance to dodge/miss
           if (player.shape === 'triangle' && Math.random() < 0.10) {
             spawnParticles(player.x, player.y, '#ffe700', 6);
-            showToast('ISKA!');
+            showToast(save.language === 'en' ? 'DODGED!' : 'ISKA!');
             continue;
           }
 
@@ -1394,16 +1559,16 @@
     hudSpeed.textContent = `${speedMultiplier.toFixed(2)}x`;
 
     if (player.buffActiveTimer > 0) {
-      hudBuff.textContent = `AKTİF (${player.buffActiveTimer.toFixed(1)}s)`;
+      hudBuff.textContent = save.language === 'en' ? `ACTIVE (${player.buffActiveTimer.toFixed(1)}s)` : `AKTİF (${player.buffActiveTimer.toFixed(1)}s)`;
       hudBuff.className = 'value buff-active';
     } else if (squareShield) {
-      hudBuff.textContent = 'AKTİF';
+      hudBuff.textContent = save.language === 'en' ? 'ACTIVE' : 'AKTİF';
       hudBuff.className = 'value buff-active';
     } else if (player.hasBuff) {
-      hudBuff.textContent = 'HAZIR!';
+      hudBuff.textContent = save.language === 'en' ? 'READY!' : 'HAZİR!';
       hudBuff.className = 'value buff-ready';
     } else {
-      hudBuff.textContent = 'YOK';
+      hudBuff.textContent = save.language === 'en' ? 'EMPTY' : 'YOK';
       hudBuff.className = 'value buff-empty';
     }
   }
@@ -1495,6 +1660,27 @@
   function drawEncounterCharacter(ctx, ev, t) {
     if (!ev) return;
     const bob = Math.sin(t * 6) * 8;
+    if (ev.phase === 'ahri_active') {
+      if (ahriNoTopCanvas) ctx.drawImage(ahriNoTopCanvas, ev.ahriX - 150, ev.ahriY - 180, 300, 360);
+      if (ev.orbX !== undefined) {
+        const radius = 78;
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = '#38aaff';
+        ctx.beginPath();
+        ctx.arc(ev.orbX, ev.orbY, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#71dcff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(ev.orbX, ev.orbY, radius + Math.sin(t * 8) * 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        if (ahriTopCanvas) ctx.drawImage(ahriTopCanvas, ev.orbX - 45, ev.orbY - 45, 90, 90);
+      }
+      return;
+    }
     if (ev.phase === 'cyclops_transition' || ev.phase === 'cyclops_sit' || ev.phase === 'cyclops_laser') {
       ev.sitY = ev.sitY ?? H * (0.35 + Math.random() * 0.35);
       if (cyclopsSitCanvas) ctx.drawImage(cyclopsSitCanvas, 35, ev.sitY - 150, 300, 300);
@@ -1507,7 +1693,11 @@
     ctx.save();
     ctx.translate(ev.x, ev.y + bob);
     if (ev.facingLeft) ctx.scale(-1, 1);
-    if (ev.character === 'dortkol' && dortkolStandCanvas) {
+    if (ev.character === 'raze' && razeCanvas) {
+      ctx.drawImage(razeCanvas, -220, -180, 440, 360);
+    } else if (ev.character === 'ahri' && ahriStandCanvas) {
+      ctx.drawImage(ahriStandCanvas, -220, -180, 440, 360);
+    } else if (ev.character === 'dortkol' && dortkolStandCanvas) {
       ctx.drawImage(dortkolStandCanvas, -220, -180, 440, 360);
     } else if (ev.character === 'cyclops' && cyclopsStandCanvas) {
       ctx.drawImage(cyclopsStandCanvas, -220, -180, 440, 360);
@@ -1618,6 +1808,25 @@
       time: runTime,
     });
 
+    if (robotVacuum && robotVacuumCanvas) {
+      ctx.drawImage(robotVacuumCanvas, robotVacuum.x - 42, robotVacuum.y - 42, 84, 84);
+    }
+
+    if (robotExplosion) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, robotExplosion.life / 0.65);
+      ctx.fillStyle = '#ffb52e';
+      ctx.beginPath();
+      ctx.arc(robotExplosion.x, robotExplosion.y, robotExplosion.radius * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff36a';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(robotExplosion.x, robotExplosion.y, robotExplosion.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Bullets
     bullets.forEach((b) => window.PixelArt.drawBullet(ctx, b));
 
@@ -1705,6 +1914,7 @@
   }
 
   function endGame() {
+    window.GameAudio.stopVacuum();
     state = 'gameover';
     cancelAnimationFrame(animId);
     hud.classList.add('hidden');
@@ -1715,10 +1925,10 @@
       window.GameStorage.save(save);
     }
 
-    goTimeEl.textContent = `HAYATTA KALMA: ${formatTime(runTime)}`;
+    goTimeEl.textContent = `${save.language === 'en' ? 'SURVIVAL TIME' : 'HAYATTA KALMA'}: ${formatTime(runTime)}`;
     const unlockedMsgs = [];
-    if (save.unlockedChars.square && runTime >= 240) unlockedMsgs.push('KARE AÇIK');
-    if (save.unlockedChars.triangle && runTime >= 360) unlockedMsgs.push('ÜÇGEN AÇIK');
+    if (save.unlockedChars.square && runTime >= 240) unlockedMsgs.push(save.language === 'en' ? 'SQUARE UNLOCKED' : 'KARE AÇIK');
+    if (save.unlockedChars.triangle && runTime >= 360) unlockedMsgs.push(save.language === 'en' ? 'TRIANGLE UNLOCKED' : 'ÜÇGEN AÇIK');
     goUnlocksEl.textContent = unlockedMsgs.join(' • ');
 
     if (typeof gsap !== 'undefined') {
@@ -1735,19 +1945,19 @@
           window.GameAudio.play('click');
           griffithEvent.wrongFlash = false;
           griffithEvent.index += 1;
-          renderComboMinigameUI(griffithEvent, 'GRIFFITH KOMBİNASYONU!');
+          renderComboMinigameUI(griffithEvent, save.language === 'en' ? 'GRIFFITH COMBO!' : 'GRIFFITH KOMBİNASYONU!');
           if (griffithEvent.index >= griffithEvent.combo.length) {
             window.GameAudio.play('buff');
             gutsMinigameModal.classList.add('hidden');
             griffithEvent = null;
             player.invulnTimer = Math.max(player.invulnTimer, 2.0);
-            showToast('GRIFFITH DURDURULDU!');
+            showToast(save.language === 'en' ? 'GRIFFITH STOPPED!' : 'GRIFFITH DURDURULDU!');
           }
         } else {
           window.GameAudio.play('hit');
           griffithEvent.index = 0;
           griffithEvent.wrongFlash = true;
-          renderComboMinigameUI(griffithEvent, 'GRIFFITH KOMBİNASYONU!');
+          renderComboMinigameUI(griffithEvent, save.language === 'en' ? 'GRIFFITH COMBO!' : 'GRIFFITH KOMBİNASYONU!');
         }
       }
       return;
@@ -1765,7 +1975,29 @@
             window.GameAudio.play('buff');
             gutsMinigameModal.classList.add('hidden');
             player.invulnTimer = Math.max(player.invulnTimer, 2.0);
-            if (gutsEvent.character === 'dortkol') {
+            if (gutsEvent.character === 'raze') {
+              robotVacuum = {
+                x: Math.max(24, Math.min(W - 24, player.x + (Math.random() < 0.5 ? -90 : 90))),
+                y: Math.max(54, Math.min(H - 24, player.y + (Math.random() < 0.5 ? -70 : 70))),
+              };
+              window.GameAudio.startVacuum();
+              gutsEvent = null;
+              showToast(save.language === 'en' ? 'RAZE: ROBOT VACUUM ACTIVE!' : 'RAZE: ROBOT SÜPÜRGE AKTİF!');
+            } else if (gutsEvent.character === 'ahri') {
+              gutsEvent.phase = 'ahri_active';
+              gutsEvent.ahriX = 170;
+              gutsEvent.ahriY = 180 + Math.random() * (H - 360);
+              const dx = player.x - gutsEvent.ahriX;
+              const dy = player.y - gutsEvent.ahriY;
+              const length = Math.max(1, Math.hypot(dx, dy));
+              gutsEvent.dirX = dx / length;
+              gutsEvent.dirY = dy / length;
+              gutsEvent.orbPhase = 'launch';
+              gutsEvent.orbX = gutsEvent.ahriX;
+              gutsEvent.orbY = gutsEvent.ahriY;
+              gutsEvent.orbDist = 0;
+              showToast(save.language === 'en' ? 'AHRI: CHARM ORB!' : 'AHRI: ALDATAN KÜRE!');
+            } else if (gutsEvent.character === 'dortkol') {
               gutsZone = {
                 state: 'falling',
                 character: 'dortkol',
@@ -1776,14 +2008,14 @@
                 bossDespawnTimer: 1.0,
               };
               gutsEvent = null;
-              showToast('DÖRT KOL DÜŞÜYOR!');
+              showToast(save.language === 'en' ? 'FOUR ARMS FALLING!' : 'DÖRT KOL DÜŞÜYOR!');
             } else if (gutsEvent.character === 'cyclops') {
               gutsEvent.phase = 'cyclops_transition';
               gutsEvent.transitionTimer = 1.0;
               gutsEvent.sitY = H * (0.35 + Math.random() * 0.35);
               startImpactFrame(W / 2, H / 2);
               screenShake = 1.0;
-              showToast('CYCLOPS GELİŞTİRİLİYOR!');
+              showToast(save.language === 'en' ? 'CYCLOPS PREPARING!' : 'CYCLOPS GELİŞTİRİLİYOR!');
             } else {
               gutsZone = {
                 state: 'falling',
@@ -1795,7 +2027,7 @@
                 bossDespawnTimer: 1.0,
               };
               gutsEvent = null;
-              showToast('DRAGONSLAYER DÜŞÜYOR!');
+              showToast(save.language === 'en' ? 'DRAGONSLAYER FALLING!' : 'DRAGONSLAYER DÜŞÜYOR!');
             }
           }
         } else {
@@ -1820,7 +2052,7 @@
             minigame = null;
             minigameModal.classList.add('hidden');
             player.invulnTimer = Math.max(player.invulnTimer, 2.0);
-            showToast(`MÜHÜR KIRILDI! ${boss.surviveTimer} SN HAYATTA KAL!`);
+            showToast(save.language === 'en' ? `SEAL BROKEN! SURVIVE ${boss.surviveTimer} SEC!` : `MÜHÜR KIRILDI! ${boss.surviveTimer} SN HAYATTA KAL!`);
           }
         } else {
           window.GameAudio.play('hit');
@@ -1862,7 +2094,7 @@
       player.hp += 1;
       window.GameAudio.play('buff');
       spawnParticles(player.x, player.y, '#55ff99', 14);
-      showToast('+1 CAN YENİLENDİ!');
+      showToast(save.language === 'en' ? '+1 HP RESTORED!' : '+1 CAN YENİLENDİ!');
     }
   });
 
@@ -1879,7 +2111,7 @@
   btnToggleKeys.addEventListener('click', () => {
     window.GameAudio.play('click');
     keyboardEnabled = !keyboardEnabled;
-    btnToggleKeys.textContent = `OK TUŞLARI / WASD: ${keyboardEnabled ? 'AÇIK' : 'KAPALI'}`;
+    btnToggleKeys.textContent = `${save.language === 'en' ? 'ARROW KEYS / WASD' : 'OK TUŞLARI / WASD'}: ${keyboardEnabled ? (save.language === 'en' ? 'ON' : 'AÇIK') : (save.language === 'en' ? 'OFF' : 'KAPALI')}`;
   });
 
   // Menu Buttons
@@ -1909,14 +2141,46 @@
   });
   const berserkBtn = document.getElementById('btn-toggle-berserk');
   function renderBerserkBtn() {
-    berserkBtn.textContent = `GUTS & GRIFFITH: ${save.berserkEvents === false ? 'KAPALI' : 'AÇIK'}`;
+    const en = save.language === 'en';
+    berserkBtn.textContent = `GUTS & GRIFFITH: ${save.berserkEvents === false ? (en ? 'OFF' : 'KAPALI') : (en ? 'ON' : 'AÇIK')}`;
   }
   berserkBtn.addEventListener('click', () => {
     save.berserkEvents = save.berserkEvents === false;
+    if (save.berserkEvents === false) {
+      save.eventCharacters = (save.eventCharacters || []).filter((id) => id !== 'guts');
+      if (save.eventCharacters.length === 0) save.eventCharacters = ['dortkol'];
+    }
     window.GameStorage.save(save);
+    syncEventCharacterSettings();
     renderBerserkBtn();
   });
   renderBerserkBtn();
+
+  const eventCharacterInputs = Array.from(document.querySelectorAll('[data-event-character]'));
+  function syncEventCharacterSettings() {
+    const selected = save.eventCharacters || [];
+    const names = save.language === 'en'
+      ? { dortkol: 'Four Arms', cyclops: 'Cyclops', raze: 'Raze', ahri: 'Ahri', guts: 'Guts' }
+      : { dortkol: 'Dört Kol', cyclops: 'Cyclops', raze: 'Raze', ahri: 'Ahri', guts: 'Guts' };
+    eventCharacterInputs.forEach((input) => {
+      input.checked = selected.includes(input.value);
+      input.disabled = input.value === 'guts' && save.berserkEvents === false;
+      if (input.nextSibling) input.nextSibling.nodeValue = ` ${names[input.value]}`;
+    });
+  }
+  eventCharacterInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      const selected = eventCharacterInputs.filter((item) => item.checked).map((item) => item.value);
+      if (selected.length === 0) {
+        input.checked = true;
+        showToast(save.language === 'en' ? 'AT LEAST 1 CHARACTER MUST BE SELECTED!' : 'EN AZ 1 KARAKTER SEÇİLMELİ!');
+        return;
+      }
+      save.eventCharacters = selected;
+      window.GameStorage.save(save);
+    });
+  });
+  syncEventCharacterSettings();
 
   // Music & effect mute: settings buttons, or keys 8 and 9 at any time
   const musicBtn = document.getElementById('btn-toggle-music');
@@ -1924,15 +2188,18 @@
   function applySound() {
     window.GameAudio.setMusicMuted(!!save.musicMuted);
     window.GameAudio.setSfxMuted(!!save.sfxMuted);
-    musicBtn.textContent = `MÜZİK [8]: ${save.musicMuted ? 'KAPALI' : 'AÇIK'}`;
-    sfxBtn.textContent = `EFEKTLER [9]: ${save.sfxMuted ? 'KAPALI' : 'AÇIK'}`;
+    if (!save.sfxMuted && robotVacuum) window.GameAudio.startVacuum();
+    const en = save.language === 'en';
+    musicBtn.textContent = `${en ? 'MUSIC' : 'MÜZİK'} [8]: ${save.musicMuted ? (en ? 'OFF' : 'KAPALI') : (en ? 'ON' : 'AÇIK')}`;
+    sfxBtn.textContent = `${en ? 'SFX' : 'EFEKTLER'} [9]: ${save.sfxMuted ? (en ? 'OFF' : 'KAPALI') : (en ? 'ON' : 'AÇIK')}`;
   }
   function toggleSound(key) {
     save[key] = !save[key];
     window.GameStorage.save(save);
     applySound();
-    const label = key === 'musicMuted' ? 'MÜZİK' : 'EFEKTLER';
-    showToast(`${label}: ${save[key] ? 'KAPALI' : 'AÇIK'}`);
+    const en = save.language === 'en';
+    const label = key === 'musicMuted' ? (en ? 'MUSIC' : 'MÜZİK') : (en ? 'SFX' : 'EFEKTLER');
+    showToast(`${label}: ${save[key] ? (en ? 'OFF' : 'KAPALI') : (en ? 'ON' : 'AÇIK')}`);
   }
   musicBtn.addEventListener('click', () => toggleSound('musicMuted'));
   sfxBtn.addEventListener('click', () => toggleSound('sfxMuted'));
@@ -1944,6 +2211,93 @@
   applySound();
 
   // Init
+  const languageTrBtn = document.getElementById('btn-language-tr');
+  const languageEnBtn = document.getElementById('btn-language-en');
+  function applyLanguage() {
+    const isEnglish = save.language === 'en';
+    document.documentElement.lang = isEnglish ? 'en' : 'tr';
+    document.title = isEnglish ? 'PIXEL HELL // Bullet Hell' : 'PIXEL HELL // Mermi Cehennemi';
+    const translations = {
+      time: ['SÜRE', 'TIME'], health: ['CAN', 'HP'], bulletSpeed: ['MERMİ HIZI', 'BULLET SPEED'],
+      buffControl: ['BUFF [1 / SOL TIK]', 'BUFF [1 / LEFT CLICK]'], empty: ['YOK', 'EMPTY'],
+      bossSeal: ['BOSS MÜHÜR KODU!', 'BOSS SEAL CODE!'], gutsCombo: ['GUTS KOMBİNASYONU!', 'GUTS COMBO!'],
+      arrowHint: ["OK YÖNLERİ İLE 4'LÜ KOMBİNASYONU BUL", 'FIND THE 4-KEY ARROW COMBO'],
+      settings: ['AYARLAR', 'SETTINGS'], mouseControl: ['ANA KONTROL: MOUSE İMLECİ', 'MAIN CONTROL: MOUSE CURSOR'],
+      eventProbability: ['KARAKTER EVENT OLASILIĞI', 'CHARACTER EVENT SELECTION'],
+      minOne: ['En az 1 karakter seçili olmalıdır.', 'At least 1 character must be selected.'],
+      saveClose: ['KAYDET & KAPAT', 'SAVE & CLOSE'], howTitle: ['NASIL OYNANIR', 'HOW TO PLAY'],
+      events: ['ETKİNLİKLER', 'EVENTS'], spoilerTitle: ['! SPOILER UYARISI !', '! SPOILER WARNING !'],
+      spoilerText: ['Bu oyun Berserk animesinden AĞIR SPOILER içerir (Guts ve Griffith).', 'This game contains MAJOR SPOILERS from Berserk (Guts and Griffith).'],
+      spoilerHint: ['ETKİNLİKLERİ AYARLARDAN KAPATABİLİRSİN', 'EVENTS CAN BE DISABLED FROM SETTINGS'],
+      understood: ['ANLADIM', 'UNDERSTOOD'], gameOver: ['OYUN BİTTİ', 'GAME OVER'],
+      survived: ['HAYATTA KALMA', 'SURVIVAL TIME'], retry: ['TEKRAR OYNA', 'PLAY AGAIN'], mainMenu: ['ANA MENÜ', 'MAIN MENU'],
+      close: ['KAPAT', 'CLOSE'],
+    };
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const pair = translations[el.dataset.i18n];
+      if (pair) el.textContent = pair[isEnglish ? 1 : 0];
+    });
+    document.getElementById('menu-subtitle').textContent = isEnglish ? 'CLASSIC BULLET HELL' : 'KLASİK BULLET HELL';
+    document.getElementById('character-selection-title').textContent = isEnglish ? 'CHARACTER SELECTION' : 'KARAKTER SEÇİMİ';
+    document.getElementById('skin-selection-title').textContent = isEnglish ? 'SKIN SELECTION' : 'SKİN SEÇİMİ';
+    document.getElementById('btn-start').textContent = isEnglish ? 'START GAME' : 'OYUNA BAŞLA';
+    document.getElementById('btn-settings').textContent = isEnglish ? 'SETTINGS' : 'AYARLAR';
+    document.getElementById('btn-how').textContent = isEnglish ? 'HOW TO PLAY' : 'NASIL OYNANIR';
+    const howText = isEnglish ? {
+      movement: '<strong>MOVEMENT:</strong> WASD or Arrow Keys',
+      buff: '<strong>ACTIVATE BUFF:</strong> <code>1</code> or <code>Left Click</code>',
+      characters: '<strong>CHARACTERS:</strong> Circle (Unlocked), Square (Unlocks at 5:00), Triangle (Unlocks at 3:00).',
+      buffs: '<strong>BUFFS:</strong> Rare pickups:<br />• <em>Circle:</em> 4s invisibility (bullets pass through)<br />• <em>Triangle:</em> slows all bullets for 4s<br />• <em>Square:</em> 1s bullet-clearing square area',
+      skins: '<strong>SKINS:</strong> Rare drops (Green Camo, Gray Camo, Legendary Fluorescent Yellow).',
+    } : {
+      movement: '<strong>HAREKET:</strong> WASD veya Yön Tuşları',
+      buff: '<strong>BUFF AKTİF ET:</strong> <code>1</code> Tuşu veya <code>Sol Tık</code>',
+      characters: "<strong>KARAKTERLER:</strong> Yuvarlak (Açık), Kare (5. dk'da açılır), Üçgen (3. dk'da açılır).",
+      buffs: '<strong>BUFFLAR:</strong> Düşük ihtimalle ekrana düşer, dokunup al:<br />• <em>Yuvarlak:</em> 4 sn görünmezlik (mermiler içinden geçer)<br />• <em>Üçgen:</em> 4 sn tüm mermileri yavaşlatır<br />• <em>Kare:</em> 1 sn durup geri dönen, mermi yok eden kare alan',
+      skins: '<strong>SKİNLER:</strong> Nadir olarak ekrana düşer (Yeşil Camo, Gri Camo, Legendary Fosforlu Sarı).',
+    };
+    document.querySelectorAll('[data-how]').forEach((el) => { el.innerHTML = howText[el.dataset.how]; });
+    const eventGuideTexts = isEnglish ? [
+      ['Cockroach', 'Eats bullets.'], ['Shooting Star', 'Shatters bullets.'],
+      ['Guts', 'Throws his sword into an area and opens a bullet-clearing zone.'],
+      ['Griffith', 'If the player fails, bullet count increases and bullets become faster.'],
+      ['Four Arms', 'Jumps to a spot on the map and clears bullets over a wide area.'],
+      ['Cyclops', 'Fires a laser along a line and burns bullets.'],
+      ['Raze', 'Drops her robot onto the map to clear the area.'],
+      ['Ahri', 'Throws her charm orb across the player’s height and destroys bullets in its path.'],
+    ] : [
+      ['Hamam Böceği', 'Mermileri yer.'], ['Yıldız Kayması', 'Mermileri parçalar.'],
+      ['Guts', 'Belirli bir bölgeye kılıcını fırlatır ve mermileri yok eden alan açar.'],
+      ['Griffith', 'Kullanıcı başarısız olursa mermi sayısı artar ve mermiler hızlanır.'],
+      ['Dört Kol', 'Haritada belirli bir yere zıplar ve geniş bir alanda mermileri parçalar.'],
+      ['Cyclops', 'Belirli bir çizgide lazer ışınlar ve mermileri yakar.'],
+      ['Raze', 'Robotunu haritaya bırakarak etrafı temizletir.'],
+      ['Ahri', 'Aldatan küresini oyuncunun hizzasında fırlatarak yoluna çıkan mermileri patlatır.'],
+    ];
+    document.querySelectorAll('.event-guide-item').forEach((item, i) => {
+      const text = item.querySelector('.event-guide-text');
+      if (text && eventGuideTexts[i]) {
+        text.querySelector('strong').textContent = eventGuideTexts[i][0];
+        text.querySelector('span').textContent = eventGuideTexts[i][1];
+      }
+    });
+    btnToggleKeys.textContent = `${isEnglish ? 'ARROW KEYS / WASD' : 'OK TUŞLARI / WASD'}: ${keyboardEnabled ? (isEnglish ? 'ON' : 'AÇIK') : (isEnglish ? 'OFF' : 'KAPALI')}`;
+    renderBerserkBtn();
+    syncEventCharacterSettings();
+    applySound();
+    languageTrBtn.classList.toggle('active', !isEnglish);
+    languageEnBtn.classList.toggle('active', isEnglish);
+    renderMenu();
+  }
+  function setLanguage(language) {
+    save.language = language;
+    window.GameStorage.save(save);
+    window.GameAudio.play('click');
+    applyLanguage();
+  }
+  languageTrBtn.addEventListener('click', () => setLanguage('tr'));
+  languageEnBtn.addEventListener('click', () => setLanguage('en'));
+  applyLanguage();
   renderMenu();
   draw();
 })();
