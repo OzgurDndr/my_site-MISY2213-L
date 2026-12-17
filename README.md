@@ -4,7 +4,7 @@ Link: https://ozgurdndr.github.io/my_site-MISY2213-L/
 Made by: Özgür (24MISY1008)
 
 ## Idea
-PIXEL HELL is a browser bullet hell game where you steer with the mouse and survive growing enemy waves and a boss every minute. It is for people who love bullet hell games and fast, high-stimulation “ADHD-style” content. It stands out by mixing bullet dodging with key-combo events, a configurable character-event pool, and *Berserk*-inspired Guts and Griffith events.
+PIXEL HELL is a browser bullet hell game where you steer with the mouse and survive growing enemy waves and a boss every minute. It is for people who love bullet hell games and fast, high-stimulation “ADHD-style” content. It stands out by mixing bullet dodging with key-combo events, a configurable character-event pool, excluding characters from different world settings.
 
 ## Signature interaction
 Time-limited arrow combos interrupt the fight. Guts can drop the Dragonslayer and open a rippling red clearing zone; Dört Kol can land in the map and clear a wide area; Cyclops can fire a line laser; Raze can deploy a robot vacuum that clears nearby bullets and explodes shortly before the boss arrives; and Ahri can launch a charm orb that travels to the edge of the map and returns. Fail Griffith’s combo and he transforms, stays at the top of the screen and doubles bullet speed and enemy fire rate until the next boss arrives.
@@ -27,8 +27,6 @@ From Settings, players can choose which character events may enter the pool. At 
 - **GSAP 3.12.5:** animates notifications and the game over panel.
 - **localStorage:** saves unlocks, best time, language, selected event characters and settings.
 - **Google Fonts:** loads the two pixel fonts.
-
-The main menu and settings include Turkish and English language selection. The How to Play view includes an event guide with character images and descriptions. Buff and item pickups also have glow/highlight effects for clearer visibility.
 
 ## How I worked with AI
 - **Tools:** Antigravity, Google Flow and Claude.

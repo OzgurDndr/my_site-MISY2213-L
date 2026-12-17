@@ -30,7 +30,7 @@ Tüm karakterler 2 can ile başlar:
 ## 4. KARAKTER EVENT HAVUZU
 - Her dakikadan 20 saniye önce karakter event tetikleme kontrolü yapılır.
 - 1. dakikadan önce tetikleme olasılığı %100, 1. dakikadan sonra tetikleme olasılığı %50'dir.
-- Havuz Ayarlar > Karakter Event Olasılığı bölümünden oyuncunun seçtiği karakterlerle oluşturulur.
+- Havuz, Ayarlar > Karakter Event Olasılığı bölümünden oyuncunun seçtiği karakterlerle oluşturulur.
 - En az 1 karakter seçili kalmalıdır.
 - Guts & Griffith ayarı kapalıysa Guts havuzdan çıkarılır ve Griffith tetiklenmez.
 - Havuzun seçili karakterleri Dört Kol, Cyclops, Raze, Ahri ve Guts'tur; Guts ayarı açık ve seçili olduğunda havuza dahil edilir.
