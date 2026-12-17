@@ -208,6 +208,14 @@
     const bob = Math.round(Math.sin(time * 6) * 3);
     const x = Math.round(p.x);
     const y = Math.round(p.y + bob);
+    ctx.save();
+    ctx.shadowBlur = 18 + Math.round((Math.sin(time * 8) + 1) * 5);
+    ctx.shadowColor = p.kind === 'skin' ? '#fff7a0' : p.kind === 'music' ? '#38b6ff' : '#55ff99';
+    ctx.fillStyle = p.kind === 'skin' ? 'rgba(255, 247, 160, 0.22)' : p.kind === 'music' ? 'rgba(56, 182, 255, 0.22)' : 'rgba(85, 255, 153, 0.22)';
+    ctx.beginPath();
+    ctx.arc(x, y, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     if (p.kind === 'buff') {
       drawPixelRect(ctx, x - 11, y - 11, 22, 22, '#000');

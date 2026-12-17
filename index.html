@@ -20,20 +20,20 @@
     <div id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-box">
-          <span class="label">SÜRE</span>
+          <span class="label" data-i18n="time">SÜRE</span>
           <span id="hud-time" class="value">00:00</span>
         </div>
         <div class="hud-box">
-          <span class="label">CAN</span>
+          <span class="label" data-i18n="health">CAN</span>
           <span id="hud-hp" class="value hp-hearts">♥♥♥</span>
         </div>
         <div class="hud-box">
-          <span class="label">MERMİ HIZI</span>
+          <span class="label" data-i18n="bulletSpeed">MERMİ HIZI</span>
           <span id="hud-speed" class="value">1.00x</span>
         </div>
         <div class="hud-box">
-          <span class="label">BUFF [1 / SOL TIK]</span>
-          <span id="hud-buff" class="value buff-empty">YOK</span>
+          <span class="label" data-i18n="buffControl">BUFF [1 / SOL TIK]</span>
+          <span id="hud-buff" class="value buff-empty" data-i18n="empty">YOK</span>
         </div>
       </div>
       <div id="hud-toast" class="hud-toast hidden"></div>
@@ -46,17 +46,17 @@
 
     <div id="minigame-modal" class="overlay hidden">
       <div class="pixel-panel modal-panel minigame-panel">
-        <h2 id="mg-title" class="danger-text">BOSS MÜHÜR KODU!</h2>
+        <h2 id="mg-title" class="danger-text" data-i18n="bossSeal">BOSS MÜHÜR KODU!</h2>
         <div id="mg-timer-bar" class="mg-timer-bar"><div id="mg-timer-fill" class="mg-timer-fill"></div></div>
         <div id="mg-keys" class="mg-keys"></div>
-        <div id="mg-errors" class="mg-errors">HATALAR: 0 / 3</div>
+        <div id="mg-errors" class="mg-errors" data-i18n="errors">HATALAR: 0 / 3</div>
       </div>
     </div>
 
     <!-- Guts 4-Box Arrow Minigame -->
     <div id="guts-minigame-modal" class="overlay hidden">
       <div class="pixel-panel modal-panel minigame-panel">
-        <h2 class="danger-text">GUTS KOMBİNASYONU!</h2>
+        <h2 class="danger-text" data-i18n="gutsCombo">GUTS KOMBİNASYONU!</h2>
         <div class="mg-timer-bar"><div id="guts-mg-timer-fill" class="mg-timer-fill"></div></div>
         <div id="guts-mg-boxes" class="mg-keys">
           <div class="guts-box">?</div>
@@ -64,7 +64,7 @@
           <div class="guts-box">?</div>
           <div class="guts-box">?</div>
         </div>
-        <p class="subtitle">OK YÖNLERİ İLE 4'LÜ KOMBİNASYONU BUL</p>
+        <p class="subtitle" data-i18n="arrowHint">OK YÖNLERİ İLE 4'LÜ KOMBİNASYONU BUL</p>
       </div>
     </div>
 
@@ -72,14 +72,18 @@
     <div id="main-menu" class="overlay">
       <div class="pixel-panel menu-panel">
         <h1 class="game-title">PIXEL HELL</h1>
-        <p class="subtitle">KLASİK BULLET HELL</p>
+        <p id="menu-subtitle" class="subtitle">KLASİK BULLET HELL</p>
+        <div class="language-row" aria-label="Language">
+          <button id="btn-language-tr" class="language-btn">TR</button>
+          <button id="btn-language-en" class="language-btn">EN</button>
+        </div>
 
-        <div class="section-title">KARAKTER SEÇİMİ</div>
+        <div id="character-selection-title" class="section-title">KARAKTER SEÇİMİ</div>
         <div id="character-cards" class="card-grid">
           <!-- Populated by JS -->
         </div>
 
-        <div class="section-title">SKİN SEÇİMİ</div>
+        <div id="skin-selection-title" class="section-title">SKİN SEÇİMİ</div>
         <div id="skin-selector" class="skin-row">
           <!-- Populated by JS -->
         </div>
@@ -97,8 +101,8 @@
     <!-- Settings Modal -->
     <div id="settings-modal" class="overlay hidden">
       <div class="pixel-panel modal-panel">
-        <h2>AYARLAR</h2>
-        <p class="subtitle">ANA KONTROL: MOUSE İMLECİ</p>
+        <h2 data-i18n="settings">AYARLAR</h2>
+        <p class="subtitle" data-i18n="mouseControl">ANA KONTROL: MOUSE İMLECİ</p>
         <div class="menu-actions">
           <button id="btn-toggle-keys" class="pixel-btn">OK TUŞLARI / WASD: KAPALI</button>
         </div>
@@ -106,53 +110,124 @@
           <button id="btn-toggle-berserk" class="pixel-btn">GUTS & GRIFFITH: AÇIK</button>
         </div>
         <div class="menu-actions">
+          <button id="btn-toggle-griffith-100" class="pixel-btn">GRIFFITH %100 OLASILIK: KAPALI</button>
+        </div>
+        <div class="event-character-settings">
+          <h3 data-i18n="eventProbability">KARAKTER EVENT OLASILIĞI</h3>
+          <p data-i18n="minOne">En az 1 karakter seçili olmalıdır.</p>
+          <label><input type="checkbox" value="dortkol" data-event-character> Dört Kol</label>
+          <label><input type="checkbox" value="cyclops" data-event-character> Cyclops</label>
+          <label><input type="checkbox" value="raze" data-event-character> Raze</label>
+          <label><input type="checkbox" value="ahri" data-event-character> Ahri</label>
+          <label><input type="checkbox" value="guts" data-event-character> Guts</label>
+        </div>
+        <div class="menu-actions">
           <button id="btn-toggle-music" class="pixel-btn">MÜZİK [8]: AÇIK</button>
           <button id="btn-toggle-sfx" class="pixel-btn">EFEKTLER [9]: AÇIK</button>
         </div>
         <div class="menu-actions">
-          <button id="btn-close-settings" class="pixel-btn primary">KAYDET & KAPAT</button>
+          <button id="btn-close-settings" class="pixel-btn primary" data-i18n="saveClose">KAYDET & KAPAT</button>
         </div>
       </div>
     </div>
 
     <!-- How to Play Modal -->
     <div id="how-modal" class="overlay hidden">
-      <div class="pixel-panel modal-panel">
-        <h2>NASIL OYNANIR</h2>
-        <ul class="how-list">
-          <li><strong>HAREKET:</strong> WASD veya Yön Tuşları</li>
-          <li><strong>BUFF AKTİF ET:</strong> <code>1</code> Tuşu veya <code>Sol Tık</code></li>
-          <li><strong>KARAKTERLER:</strong> Yuvarlak (Açık), Kare (4. dk'da açılır), Üçgen (6. dk'da açılır).</li>
-          <li><strong>BUFFLAR:</strong> Düşük ihtimalle ekrana düşer, dokunup al:
+      <div class="pixel-panel modal-panel how-modal-panel">
+        <h2 data-i18n="howTitle">NASIL OYNANIR</h2>
+        <ul class="how-list" id="how-list">
+          <li data-how="movement"><strong>HAREKET:</strong> WASD veya Yön Tuşları</li>
+          <li data-how="buff"><strong>BUFF AKTİF ET:</strong> <code>1</code> Tuşu veya <code>Sol Tık</code></li>
+          <li data-how="characters"><strong>KARAKTERLER:</strong> Yuvarlak (Açık), Kare (5. dk'da açılır), Üçgen (3. dk'da açılır).</li>
+          <li data-how="buffs"><strong>BUFFLAR:</strong> Düşük ihtimalle ekrana düşer, dokunup al:
             <br />• <em>Yuvarlak:</em> 4 sn görünmezlik (mermiler içinden geçer)
             <br />• <em>Üçgen:</em> 4 sn tüm mermileri yavaşlatır
             <br />• <em>Kare:</em> 1 sn durup geri dönen, mermi yok eden kare alan
           </li>
-          <li><strong>SKİNLER:</strong> Nadir olarak ekrana düşer (Yeşil Camo, Gri Camo, Legendary Fosforlu Sarı).</li>
+          <li data-how="skins"><strong>SKİNLER:</strong> Nadir olarak ekrana düşer (Yeşil Camo, Gri Camo, Legendary Fosforlu Sarı).</li>
         </ul>
-        <button id="btn-close-how" class="pixel-btn">KAPAT</button>
+        <h3 class="section-title event-guide-title" data-i18n="events">ETKİNLİKLER</h3>
+        <div class="event-guide">
+          <div class="event-guide-item">
+            <div class="event-guide-icon cockroach-icon" aria-hidden="true">🪳</div>
+            <div class="event-guide-text">
+              <strong>Hamam Böceği</strong>
+              <span>Mermileri yer.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <div class="event-guide-icon shooting-star-icon" aria-hidden="true">★</div>
+            <div class="event-guide-text">
+              <strong>Yıldız Kayması</strong>
+              <span>Mermileri parçalar.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/guts.png" alt="Guts">
+            <div class="event-guide-text">
+              <strong>Guts</strong>
+              <span>Belirli bir bölgeye kılıcını fırlatır ve mermileri yok eden alan açar.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/griffith_human.png" alt="Griffith">
+            <div class="event-guide-text">
+              <strong>Griffith</strong>
+              <span>Kullanıcı başarısız olursa mermi sayısı artar ve mermiler hızlanır.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/dortkol_stand.png" alt="Dört Kol">
+            <div class="event-guide-text">
+              <strong>Dört Kol</strong>
+              <span>Haritada belirli bir yere zıplar ve geniş bir alanda mermileri parçalar.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/cyclops_stand.png" alt="Cyclops">
+            <div class="event-guide-text">
+              <strong>Cyclops</strong>
+              <span>Belirli bir çizgide lazer ışınlar ve mermileri yakar.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/raze.png" alt="Raze">
+            <div class="event-guide-text">
+              <strong>Raze</strong>
+              <span>Robotunu haritaya bırakarak etrafı temizletir.</span>
+            </div>
+          </div>
+          <div class="event-guide-item">
+            <img src="assets/ahri_stand.png" alt="Ahri">
+            <div class="event-guide-text">
+              <strong>Ahri</strong>
+              <span>Aldatan küresini oyuncunun hizzasında fırlatarak yoluna çıkan mermileri patlatır.</span>
+            </div>
+          </div>
+        </div>
+        <button id="btn-close-how" class="pixel-btn" data-i18n="close">KAPAT</button>
       </div>
     </div>
 
     <!-- Spoiler Warning (shown on every page load) -->
     <div id="spoiler-modal" class="overlay spoiler-overlay">
       <div class="pixel-panel modal-panel">
-        <h2 class="danger-text">! SPOILER UYARISI !</h2>
-        <p class="spoiler-text">Bu oyun Berserk animesinden AĞIR SPOILER içerir (Guts ve Griffith).</p>
-        <p class="subtitle">ETKİNLİKLERİ AYARLARDAN KAPATABİLİRSİN</p>
-        <button id="btn-close-spoiler" class="pixel-btn primary">ANLADIM</button>
+        <h2 class="danger-text" data-i18n="spoilerTitle">! SPOILER UYARISI !</h2>
+        <p class="spoiler-text" data-i18n="spoilerText">Bu oyun Berserk animesinden AĞIR SPOILER içerir (Guts ve Griffith).</p>
+        <p class="subtitle" data-i18n="spoilerHint">ETKİNLİKLERİ AYARLARDAN KAPATABİLİRSİN</p>
+        <button id="btn-close-spoiler" class="pixel-btn primary" data-i18n="understood">ANLADIM</button>
       </div>
     </div>
 
     <!-- Game Over Modal -->
     <div id="gameover-modal" class="overlay hidden">
       <div class="pixel-panel modal-panel">
-        <h2 class="danger-text">OYUN BİTTİ</h2>
-        <p id="go-time" class="go-stat">HAYATTA KALMA: 00:00</p>
+        <h2 class="danger-text" data-i18n="gameOver">OYUN BİTTİ</h2>
+        <p id="go-time" class="go-stat" data-i18n="survived">HAYATTA KALMA: 00:00</p>
         <p id="go-unlocks" class="go-unlocks"></p>
         <div class="menu-actions">
-          <button id="btn-retry" class="pixel-btn primary">TEKRAR OYNA</button>
-          <button id="btn-menu" class="pixel-btn">ANA MENÜ</button>
+          <button id="btn-retry" class="pixel-btn primary" data-i18n="retry">TEKRAR OYNA</button>
+          <button id="btn-menu" class="pixel-btn" data-i18n="mainMenu">ANA MENÜ</button>
         </div>
       </div>
     </div>
