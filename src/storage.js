@@ -4,6 +4,7 @@ const STORAGE_KEY = 'pixel_hell_save_v1';
 const DEFAULT_SAVE = {
   bestTime: 0,
   language: 'tr',
+  griffithAlwaysTrigger: false,
   eventCharacters: ['dortkol', 'cyclops', 'raze', 'ahri', 'guts'],
   unlockedChars: {
     circle: true,

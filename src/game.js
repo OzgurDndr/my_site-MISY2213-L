@@ -1016,7 +1016,7 @@
     if (save.berserkEvents !== false && !griffithTransformActive && !griffithEvent && !gutsEvent && !boss) {
       if (!griffithInitChecked && runTime >= 10) {
         griffithInitChecked = true;
-        if (Math.random() < 0.25) {
+        if (save.griffithAlwaysTrigger || Math.random() < 0.25) {
           spawnGriffithEvent(5);
         }
       }
@@ -1024,7 +1024,7 @@
         postBossGriffithTimer -= dt;
         if (postBossGriffithTimer <= 0) {
           postBossGriffithTimer = -1;
-          if (Math.random() < 0.05) {
+          if (save.griffithAlwaysTrigger || Math.random() < 0.05) {
             spawnGriffithEvent(4);
           }
         }
@@ -2156,6 +2156,22 @@
   });
   renderBerserkBtn();
 
+  const griffith100Btn = document.getElementById('btn-toggle-griffith-100');
+  function renderGriffith100Btn() {
+    const en = save.language === 'en';
+    const enabled = !!save.griffithAlwaysTrigger;
+    griffith100Btn.textContent = en
+      ? `GRIFFITH 100% CHANCE: ${enabled ? 'ON' : 'OFF'}`
+      : `GRIFFITH %100 OLASILIK: ${enabled ? 'AÇIK' : 'KAPALI'}`;
+  }
+  griffith100Btn.addEventListener('click', () => {
+    save.griffithAlwaysTrigger = !save.griffithAlwaysTrigger;
+    window.GameStorage.save(save);
+    window.GameAudio.play('click');
+    renderGriffith100Btn();
+  });
+  renderGriffith100Btn();
+
   const eventCharacterInputs = Array.from(document.querySelectorAll('[data-event-character]'));
   function syncEventCharacterSettings() {
     const selected = save.eventCharacters || [];
@@ -2283,6 +2299,7 @@
     });
     btnToggleKeys.textContent = `${isEnglish ? 'ARROW KEYS / WASD' : 'OK TUŞLARI / WASD'}: ${keyboardEnabled ? (isEnglish ? 'ON' : 'AÇIK') : (isEnglish ? 'OFF' : 'KAPALI')}`;
     renderBerserkBtn();
+    renderGriffith100Btn();
     syncEventCharacterSettings();
     applySound();
     languageTrBtn.classList.toggle('active', !isEnglish);
